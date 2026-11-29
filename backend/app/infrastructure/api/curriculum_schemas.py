@@ -65,6 +65,9 @@ class Curriculum(BaseModel):
     course_id: str
     course_title: str
     language: str
+    # Its English name, which names the workbook's columns ("Status:
+    # Tigrinya"); the code itself when the languages table has no name.
+    language_name: str
     entries: list[CurriculumEntry]
     rows: list[CurriculumRow]
     counts: CurriculumCounts

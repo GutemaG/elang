@@ -13,7 +13,7 @@ import { cx } from '../ui/cx'
 import { Icon } from '../ui/Icon'
 import { FIELD_CLASS, Input } from '../ui/Input'
 import { ExercisesPanel } from './ExercisesPanel'
-import { CONFIDENCE_LABELS, LANGUAGE_COLUMNS, NO_COUNTS, orderedLessons, STATUS_LABELS } from './model'
+import { CONFIDENCE_LABELS, languageColumns, NO_COUNTS, orderedLessons, STATUS_LABELS } from './model'
 import { blankProblem, changesOf, draftOf, nextUnrecorded, ordered, retexts, type Draft, type Order } from './rows'
 import { lessonPath } from './WorkbookPage'
 
@@ -219,6 +219,7 @@ export function LessonPage() {
           key={`${current.ref}-${current.version}`}
           courseId={courseId}
           language={curriculum.language}
+          languageName={curriculum.language_name}
           row={current}
           position={rows.indexOf(current)}
           count={rows.length}
@@ -244,6 +245,7 @@ export function LessonPage() {
 function RowEditor({
   courseId,
   language,
+  languageName,
   row,
   position,
   count,
@@ -255,6 +257,7 @@ function RowEditor({
 }: {
   courseId: string
   language: string
+  languageName: string
   row: CurriculumRow
   position: number
   count: number
@@ -274,7 +277,8 @@ function RowEditor({
   const dirty = Object.keys(change).length > 0
   const blank = blankProblem(draft, row.kind)
   const warnRetext = retexts(change, row)
-  const hasRomanization = LANGUAGE_COLUMNS[language]?.romanization !== null
+  const columns = languageColumns(language, languageName)
+  const hasRomanization = columns.romanization !== null
   const upload = (clip: Blob, type: string, source?: string) =>
     uploadThroughLink(api, routes.curriculumUploads(courseId), { row_ref: row.ref, ...sourced(source) }, clip, type, {
       notConfigured: 'This server has nowhere to store audio yet, so recordings can’t be uploaded. Paste a link instead.',
@@ -347,7 +351,7 @@ function RowEditor({
           <Field id={`${ids}-english`} label="English">
             <Input id={`${ids}-english`} value={draft.english} onChange={(e) => edit('english', e.target.value)} />
           </Field>
-          <Field id={`${ids}-text`} label={LANGUAGE_COLUMNS[language]?.name ?? 'Translation'}>
+          <Field id={`${ids}-text`} label={columns.name}>
             <Input id={`${ids}-text`} lang={language} value={draft.text} onChange={(e) => edit('text', e.target.value)} className="text-base" />
           </Field>
           {hasRomanization && (

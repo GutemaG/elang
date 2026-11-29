@@ -10,7 +10,7 @@ import { Button } from '../ui/Button'
 import { cx } from '../ui/cx'
 import { Icon } from '../ui/Icon'
 import { ImportDialog } from './ImportDialog'
-import { curriculumToSheets, isReady, NO_COUNTS, outline, parseWorkbook, sumCounts, workbookName, type ParsedWorkbook } from './model'
+import { curriculumToSheets, isReady, languageColumns, NO_COUNTS, outline, parseWorkbook, sumCounts, workbookName, type ParsedWorkbook } from './model'
 
 type Filter = 'all' | 'ready' | 'needs_change'
 
@@ -77,7 +77,7 @@ export function WorkbookPage() {
     try {
       // The Excel libraries load only when a file is chosen or saved.
       const { readWorkbook } = await import('./files')
-      setImporting({ name: file.name, parsed: parseWorkbook(await readWorkbook(file), curriculum.language) })
+      setImporting({ name: file.name, parsed: parseWorkbook(await readWorkbook(file), curriculum.language, curriculum.language_name) })
     } catch {
       setError('That file could not be read as an Excel workbook (.xlsx).')
     }
@@ -131,6 +131,7 @@ export function WorkbookPage() {
   }
 
   const empty = curriculum.entries.length === 0
+  const columns = languageColumns(curriculum.language, curriculum.language_name)
   const total = curriculum.counts
   const sections = outline(curriculum.entries)
   const lessons = curriculum.entries.filter((e) => e.kind === 'lesson')
@@ -187,8 +188,9 @@ export function WorkbookPage() {
           </span>
           <h2 className="mt-4 text-base font-semibold text-coffee">Nothing imported yet</h2>
           <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-stone">
-            Import the curriculum workbook (.xlsx) to start. Its Plan, Words and Sentences tabs are read, in this
-            course’s language; you will see what changes before anything is saved.
+            Import the curriculum workbook (.xlsx) to start. Its Plan, Words and Sentences tabs are read, using the
+            columns named after {columns.name}: “{columns.text}”, “{columns.status}”, “{columns.blank}” and the like.
+            You will see what changes before anything is saved.
           </p>
         </section>
       ) : (

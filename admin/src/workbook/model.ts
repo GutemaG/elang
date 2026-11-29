@@ -106,10 +106,14 @@ export const SENTENCE_HEADERS = [
   'Reviewer comments',
 ]
 
-interface LanguageColumns {
+export interface LanguageColumns {
   name: string
+  /** The text column's header; `textAliases` are other names it may have. */
   text: string
+  textAliases: string[]
   romanization: string | null
+  /** Whether a file without the romanization column is refused. */
+  romanizationRequired: boolean
   blank: string
   accepted: string
   confidence: string
@@ -118,12 +122,15 @@ interface LanguageColumns {
   grammar: string
 }
 
-/** Which columns a course reads, by its learning language. */
-export const LANGUAGE_COLUMNS: Record<string, LanguageColumns> = {
+/** The shared A1 workbook (a1-english-speakers.xlsx) names some of its
+ * columns its own way, so Amharic and Afaan Oromo keep those names. */
+const SHARED_WORKBOOK: Record<string, LanguageColumns> = {
   am: {
     name: 'Amharic',
     text: 'Amharic (Fidel)',
+    textAliases: ['Amharic'],
     romanization: 'Amharic romanization',
+    romanizationRequired: true,
     blank: 'Amharic word to blank',
     accepted: 'Other accepted Amharic',
     confidence: 'Claude confidence: Amharic',
@@ -134,8 +141,10 @@ export const LANGUAGE_COLUMNS: Record<string, LanguageColumns> = {
   om: {
     name: 'Afaan Oromo',
     text: 'Afaan Oromo',
+    textAliases: [],
     // Qubee is the Latin alphabet: nothing to romanize.
     romanization: null,
+    romanizationRequired: false,
     blank: 'Oromo word to blank',
     accepted: 'Other accepted Oromo',
     confidence: 'Claude confidence: Oromo',
@@ -143,6 +152,47 @@ export const LANGUAGE_COLUMNS: Record<string, LanguageColumns> = {
     audio: 'Audio: Oromo',
     grammar: 'Grammar: Afaan Oromo',
   },
+}
+
+/** Which columns a course reads, by its learning language. Any language
+ * works: its columns are named after its English name from the languages
+ * table (`name`), e.g. for Tigrinya “Tigrinya” (or “Tigrinya (Fidel)”),
+ * “Tigrinya romanization” (optional), “Tigrinya word to blank”, “Other
+ * accepted Tigrinya”, “Claude confidence: Tigrinya”, “Status: Tigrinya”,
+ * “Audio: Tigrinya” and “Grammar: Tigrinya”. Without a name, the code
+ * stands in for it. */
+export function languageColumns(language: string, name?: string | null): LanguageColumns {
+  const shared = SHARED_WORKBOOK[language]
+  if (shared) return shared
+  const n = name?.trim() || language
+  return {
+    name: n,
+    text: n,
+    textAliases: [`${n} (Fidel)`],
+    romanization: `${n} romanization`,
+    romanizationRequired: false,
+    blank: `${n} word to blank`,
+    accepted: `Other accepted ${n}`,
+    confidence: `Claude confidence: ${n}`,
+    status: `Status: ${n}`,
+    audio: `Audio: ${n}`,
+    grammar: `Grammar: ${n}`,
+  }
+}
+
+/** The tabs' headers when exporting: the shared file's for Amharic and
+ * Afaan Oromo; for any other language its own columns only, in the same
+ * order. */
+export function workbookHeaders(language: string, name?: string | null): { plan: string[]; words: string[]; sentences: string[] } {
+  if (SHARED_WORKBOOK[language]) return { plan: PLAN_HEADERS, words: WORD_HEADERS, sentences: SENTENCE_HEADERS }
+  const cols = languageColumns(language, name)
+  const own = [cols.text, ...(cols.romanization ? [cols.romanization] : [])]
+  const tail = ['Notes', cols.confidence, cols.status, cols.audio, 'Reviewer comments']
+  return {
+    plan: [...PLAN_HEADERS.slice(0, 7), cols.grammar],
+    words: ['Word ID', 'Lesson ID', 'Section', 'Skill', 'Lesson', 'English', ...own, ...tail],
+    sentences: ['Sentence ID', 'Lesson ID', 'Section', 'Lesson', 'English', ...own, cols.blank, cols.accepted, ...tail],
+  }
 }
 
 const LESSON_ID = /^S(\d+)-U(\d+)-L(\d+)$/
@@ -195,26 +245,33 @@ function readTab(
     .map(({ cells, row }) => ({ row, get: (header: string) => cells[headers.indexOf(fold(header))] }))
 }
 
-/** Reads the workbook for one course language. */
-export function parseWorkbook(sheets: Sheet[], language: string): ParsedWorkbook {
+/** The first of a column's names that the tab has, or its main name. */
+function headerIn(sheets: Sheet[], tab: string, names: string[]): string {
+  const sheet = sheets.find((s) => fold(s.sheet) === fold(tab))
+  const headers = (sheet?.data[0] ?? []).map((h) => fold(text(h) ?? ''))
+  return names.find((n) => headers.includes(fold(n))) ?? names[0]!
+}
+
+/** Reads the workbook for one course language, its columns named after
+ * the language's English name (`languageColumns`). */
+export function parseWorkbook(sheets: Sheet[], language: string, languageName?: string | null): ParsedWorkbook {
   const result: ParsedWorkbook = { entries: [], rows: [], problems: [], skipped: 0, where: {} }
-  const cols = LANGUAGE_COLUMNS[language]
-  if (!cols) {
-    const known = Object.values(LANGUAGE_COLUMNS)
-      .map((c) => c.name)
-      .join(' and ')
-    result.problems.push({
-      tab: TABS.plan,
-      row: null,
-      message: `The workbook has columns for ${known} only, not this course's language (${language}).`,
-    })
-    return result
-  }
+  const cols = languageColumns(language, languageName)
   const problems = result.problems
+  const textOf = (tab: string) => headerIn(sheets, tab, [cols.text, ...cols.textAliases])
+  const rowColumns = (tab: string) => [
+    textOf(tab),
+    cols.romanizationRequired ? cols.romanization : null,
+    cols.confidence,
+    cols.status,
+    'English',
+    'Lesson ID',
+    'Notes',
+    'Reviewer comments',
+  ]
   const plan = readTab(sheets, TABS.plan, ['Lesson ID', 'Section', 'Skill #', 'Skill', 'Lesson #', 'Lesson', 'Can-do goal (CEFR)', cols.grammar], problems)
-  const rowColumns = [cols.text, cols.romanization, cols.confidence, cols.status, 'English', 'Lesson ID', 'Notes', 'Reviewer comments']
-  const words = readTab(sheets, TABS.words, ['Word ID', ...rowColumns], problems)
-  const sentences = readTab(sheets, TABS.sentences, ['Sentence ID', cols.blank, cols.accepted, ...rowColumns], problems)
+  const words = readTab(sheets, TABS.words, ['Word ID', ...rowColumns(TABS.words)], problems)
+  const sentences = readTab(sheets, TABS.sentences, ['Sentence ID', cols.blank, cols.accepted, ...rowColumns(TABS.sentences)], problems)
   if (!plan || !words || !sentences) return result
 
   const seen = new Set<string>()
@@ -273,6 +330,7 @@ export function parseWorkbook(sheets: Sheet[], language: string): ParsedWorkbook
   const byLesson = new Map<string, CurriculumImportRow[]>()
   const readRows = (tab: string, rows: typeof words, kind: 'word' | 'sentence') => {
     const idHeader = kind === 'word' ? 'Word ID' : 'Sentence ID'
+    const textHeader = textOf(tab)
     for (const r of rows) {
       const ref = text(r.get(idHeader))
       const lesson = text(r.get('Lesson ID'))
@@ -303,7 +361,7 @@ export function parseWorkbook(sheets: Sheet[], language: string): ParsedWorkbook
         lesson_ref: lesson,
         position: 0,
         english: text(r.get('English')) ?? '',
-        text: text(r.get(cols.text)),
+        text: text(r.get(textHeader)),
         romanization: cols.romanization ? text(r.get(cols.romanization)) : null,
         blank: kind === 'sentence' ? text(r.get(cols.blank)) : null,
         accepted:
@@ -346,21 +404,23 @@ export function locate(parsed: ParsedWorkbook, problem: { ref: string; field: st
 type Cell = string | number | null
 
 /** The course's curriculum as the workbook's three tabs, with this
- * language's columns filled and the other's left empty. */
+ * language's columns filled (in the shared Amharic / Oromo file, the
+ * other language's are left empty). */
 export function curriculumToSheets(curriculum: Curriculum): { sheet: string; data: Cell[][] }[] {
-  const cols = LANGUAGE_COLUMNS[curriculum.language]
+  const cols = languageColumns(curriculum.language, curriculum.language_name)
   const byRef = new Map(curriculum.entries.map((e) => [e.ref, e]))
   const sectionNumber = (ref: string | null) => {
     const entry = ref ? byRef.get(ref) : undefined
     const match = entry ? /^S(\d+)$/.exec(entry.ref) : null
     return match ? Number(match[1]) : (entry?.position ?? null)
   }
-  const fill = (headers: string[], values: Record<string, Cell>): Cell[] =>
-    headers.map((h) => (h in values ? values[h]! : null))
+  const fill = (columns: string[], values: Record<string, Cell>): Cell[] =>
+    columns.map((h) => (h in values ? values[h]! : null))
   const lessons = orderedLessons(curriculum.entries)
+  const headers = workbookHeaders(curriculum.language, curriculum.language_name)
 
   const plan = lessons.map(({ lesson, skill, section }) =>
-    fill(PLAN_HEADERS, {
+    fill(headers.plan, {
       'Lesson ID': lesson.ref,
       Section: section ? `Section ${sectionNumber(section.ref)} · ${section.title}` : null,
       'Skill #': skill?.position ?? null,
@@ -397,20 +457,20 @@ export function curriculumToSheets(curriculum: Curriculum): { sheet: string; dat
         : {}),
     }
   }
-  const words = rows.filter((r) => r.kind === 'word').map((r) => fill(WORD_HEADERS, { 'Word ID': r.ref, ...common(r) }))
+  const words = rows.filter((r) => r.kind === 'word').map((r) => fill(headers.words, { 'Word ID': r.ref, ...common(r) }))
   const sentences = rows
     .filter((r) => r.kind === 'sentence')
     .map((r) =>
-      fill(SENTENCE_HEADERS, {
+      fill(headers.sentences, {
         'Sentence ID': r.ref,
         ...common(r),
         ...(cols ? { [cols.blank]: r.blank, [cols.accepted]: r.accepted.join(' | ') || null } : {}),
       }),
     )
   return [
-    { sheet: TABS.plan, data: [PLAN_HEADERS, ...plan] },
-    { sheet: TABS.words, data: [WORD_HEADERS, ...words] },
-    { sheet: TABS.sentences, data: [SENTENCE_HEADERS, ...sentences] },
+    { sheet: TABS.plan, data: [headers.plan, ...plan] },
+    { sheet: TABS.words, data: [headers.words, ...words] },
+    { sheet: TABS.sentences, data: [headers.sentences, ...sentences] },
   ]
 }
 

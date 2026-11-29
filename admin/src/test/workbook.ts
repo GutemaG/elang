@@ -60,6 +60,7 @@ export function curriculumOf(entries: CurriculumEntry[], rows: CurriculumRow[]):
     course_id: COURSE_ID,
     course_title: 'English to Amharic',
     language: 'am',
+    language_name: 'Amharic',
     entries: entries.map((e) => ({
       ...e,
       counts: e.kind === 'lesson' ? countsOf(rows.filter((r) => r.lesson_ref === e.ref)) : null,

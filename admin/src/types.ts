@@ -586,6 +586,8 @@ export interface Curriculum {
   course_id: string
   course_title: string
   language: string
+  /** The language's English name; the workbook's columns are named after it. */
+  language_name: string
   entries: CurriculumEntry[]
   rows: CurriculumRow[]
   counts: CurriculumCounts

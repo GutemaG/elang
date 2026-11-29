@@ -142,9 +142,23 @@ class TestImport:
         assert response.status_code == 200
         body = response.json()
         assert body["language"] == "am"
+        # No languages row here: the code stands in for the name.
+        assert body["language_name"] == "am"
         assert body["course_title"] == "English to Amharic"
         assert body["entries"] == [] and body["rows"] == []
         assert body["counts"]["rows"] == 0
+
+    def test_names_the_language_from_the_languages_table(
+        self, client: TestClient, h: dict, db_path: Path
+    ) -> None:
+        # The admin names the workbook's columns after it ("Status: Amharic").
+        with sqlite3.connect(db_path) as conn:
+            conn.execute(
+                "INSERT INTO languages (code, name, native_name, created_at)"
+                " VALUES ('am', 'Amharic', 'አማርኛ', CURRENT_TIMESTAMP)"
+            )
+
+        assert client.get(C, headers=h).json()["language_name"] == "Amharic"
 
     def test_imports_the_plan_and_rows(self, client: TestClient, h: dict) -> None:
         response = _import(client, h)

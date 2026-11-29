@@ -300,6 +300,9 @@ class CurriculumView:
     # and how many draft exercises it has.
     publish_states: dict[str, str] = field(default_factory=dict)
     exercise_counts: dict[str, int] = field(default_factory=dict)
+    # The course language's English name ("Tigrinya"): the workbook's
+    # columns are named after it. None when the languages table lacks it.
+    language_name: str | None = None
 
 
 def _aware(moment: datetime) -> datetime:
@@ -331,6 +334,7 @@ async def get_curriculum(repo: SqlAlchemyCurriculumRepository, course_id: str) -
         by_lesson.setdefault(row.lesson_ref, []).append(_facts(row))
     return CurriculumView(
         course=course,
+        language_name=await repo.language_name(course.learning_language),
         entries=entries,
         rows=rows,
         lesson_counts={ref: counts_of(facts) for ref, facts in by_lesson.items()},

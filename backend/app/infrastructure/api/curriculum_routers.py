@@ -102,6 +102,7 @@ def _curriculum(view: uc.CurriculumView) -> Curriculum:
         course_id=view.course.id,
         course_title=view.course.title,
         language=view.course.learning_language,
+        language_name=view.language_name or view.course.learning_language,
         entries=[
             CurriculumEntry(
                 ref=e.ref,

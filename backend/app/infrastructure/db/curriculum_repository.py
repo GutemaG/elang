@@ -12,7 +12,7 @@ from app.infrastructure.db.curriculum_models import (
     CurriculumExerciseModel,
     CurriculumRowModel,
 )
-from app.infrastructure.db.lesson_models import CourseModel
+from app.infrastructure.db.lesson_models import CourseModel, LanguageModel
 
 
 class SqlAlchemyCurriculumRepository:
@@ -21,6 +21,12 @@ class SqlAlchemyCurriculumRepository:
 
     async def course(self, course_id: str) -> CourseModel | None:
         return await self._session.get(CourseModel, course_id)
+
+    async def language_name(self, code: str) -> str | None:
+        """The language's English name from the languages table, or None
+        when the table has no row for it."""
+        language = await self._session.get(LanguageModel, code)
+        return language.name if language else None
 
     async def entries(self, course_id: str) -> list[CurriculumEntryModel]:
         stmt = (

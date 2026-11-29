@@ -16,15 +16,28 @@ import {
 
 // Tests run from `admin/`.
 const WORKBOOK = resolve(process.cwd(), '../curriculum/a1-english-speakers.xlsx')
+const TIGRINYA_WORKBOOK = resolve(process.cwd(), '../curriculum/a1-english-to-tigrinya.xlsx')
+
+const read = async (path: string): Promise<Sheet[]> =>
+  (await readExcelFile(path)).map((s) => ({ sheet: s.sheet, data: s.data as unknown[][] }))
 
 let sheets: Sheet[]
 
 beforeAll(async () => {
-  sheets = (await readExcelFile(WORKBOOK)).map((s) => ({ sheet: s.sheet, data: s.data as unknown[][] }))
+  sheets = await read(WORKBOOK)
 })
 
+/** The A1 workbook with its Amharic columns renamed by `rename`. */
+function renamed(rename: Record<string, string | null>): Sheet[] {
+  return sheets.map((s) => {
+    const header = s.data[0]!.map((h) => (typeof h === 'string' && h in rename ? rename[h] : h))
+    const keep = header.map((h) => h !== null)
+    return { ...s, data: [header, ...s.data.slice(1)].map((r) => r.filter((_, i) => keep[i] ?? true)) }
+  })
+}
+
 /** What the server would store from an import, and send back. */
-function stored(parsed: ParsedWorkbook, language: string): Curriculum {
+function stored(parsed: ParsedWorkbook, language: string, languageName = 'Amharic'): Curriculum {
   const rows: CurriculumRow[] = parsed.rows.map((r) => ({
     ...r,
     audio_url: r.ref === 'W001' ? 'https://pub.example/am/curriculum/W001/a.m4a' : null,
@@ -37,6 +50,7 @@ function stored(parsed: ParsedWorkbook, language: string): Curriculum {
     course_id: 'c',
     course_title: 'English to Amharic',
     language,
+    language_name: languageName,
     entries,
     rows,
     counts: { rows: rows.length, filled: 0, reviewed: 0, recorded: 0, needs_change: 0 },
@@ -98,11 +112,63 @@ describe('reading the A1 workbook', () => {
     expect(parsed.rows.find((r) => r.ref === 'S002')!.confidence).toBe('low')
   })
 
-  it('refuses a language the workbook has no columns for', () => {
-    const parsed = parseWorkbook(sheets, 'ti')
+  it('reads any language from columns named after it', () => {
+    const tigrinya = renamed({
+      'Amharic (Fidel)': 'Tigrinya',
+      'Amharic romanization': 'Tigrinya romanization',
+      'Amharic word to blank': 'Tigrinya word to blank',
+      'Other accepted Amharic': 'Other accepted Tigrinya',
+      'Claude confidence: Amharic': 'Claude confidence: Tigrinya',
+      'Status: Amharic': 'Status: Tigrinya',
+      'Grammar: Amharic': 'Grammar: Tigrinya',
+    })
+
+    const parsed = parseWorkbook(tigrinya, 'ti', 'Tigrinya')
+
+    expect(parsed.problems).toEqual([])
+    expect(parsed.entries.filter((e) => e.kind === 'lesson')).toHaveLength(66)
+    expect(parsed.rows.find((r) => r.ref === 'W001')).toMatchObject({ text: 'ሰላም', romanization: 'selam', status: 'draft' })
+    expect(parsed.rows.find((r) => r.ref === 'S001')).toMatchObject({ blank: 'ይደሩ' })
+    expect(parsed.entries.find((e) => e.ref === 'S1-U01-L1')!.grammar).toBeTruthy()
+  })
+
+  it('takes “<language> (Fidel)” for the text and needs no romanization', () => {
+    const tigrinya = renamed({
+      'Amharic (Fidel)': 'Tigrinya (Fidel)',
+      'Amharic romanization': null,
+      'Amharic word to blank': 'Tigrinya word to blank',
+      'Other accepted Amharic': 'Other accepted Tigrinya',
+      'Claude confidence: Amharic': 'Claude confidence: Tigrinya',
+      'Status: Amharic': 'Status: Tigrinya',
+      'Grammar: Amharic': 'Grammar: Tigrinya',
+    })
+
+    const parsed = parseWorkbook(tigrinya, 'ti', 'Tigrinya')
+
+    expect(parsed.problems).toEqual([])
+    expect(parsed.rows.find((r) => r.ref === 'W001')).toMatchObject({ text: 'ሰላም', romanization: null })
+  })
+
+  it('reads the English to Tigrinya workbook', async () => {
+    const parsed = parseWorkbook(await read(TIGRINYA_WORKBOOK), 'ti', 'Tigrinya')
+
+    expect(parsed.problems).toEqual([])
+    expect(parsed.entries.filter((e) => e.kind === 'skill')).toHaveLength(22)
+    expect(parsed.entries.filter((e) => e.kind === 'lesson')).toHaveLength(66)
+    expect(parsed.rows.filter((r) => r.kind === 'word')).toHaveLength(268)
+    expect(parsed.rows.filter((r) => r.kind === 'sentence')).toHaveLength(66)
+    expect(parsed.skipped).toBe(3)
+    expect(parsed.rows.find((r) => r.ref === 'W001')).toMatchObject({ english: 'hello', text: null, status: 'to_do' })
+  })
+
+  it('names the columns it needs after the language', () => {
+    const parsed = parseWorkbook(sheets, 'ti', 'Tigrinya')
 
     expect(parsed.rows).toEqual([])
-    expect(parsed.problems[0]!.message).toMatch(/Amharic and Afaan Oromo only/)
+    expect(parsed.problems.map((p) => p.message)).toContain('The Plan tab has no “Grammar: Tigrinya” column.')
+    expect(parsed.problems[1]!.message).toMatch(/“Tigrinya”.*“Status: Tigrinya”/)
+    // With no name in the languages table, the code stands in for it.
+    expect(parseWorkbook(sheets, 'xx').problems[0]!.message).toBe('The Plan tab has no “Grammar: xx” column.')
   })
 
   it('names a missing tab or column', () => {
@@ -145,7 +211,7 @@ describe('writing it back out', () => {
   it('exports what reads back the same', () => {
     for (const language of ['am', 'om']) {
       const parsed = parseWorkbook(sheets, language)
-      const curriculum = stored(parsed, language)
+      const curriculum = stored(parsed, language, language === 'am' ? 'Amharic' : 'Afaan Oromo')
 
       const again = parseWorkbook(curriculumToSheets(curriculum), language)
 
@@ -153,6 +219,30 @@ describe('writing it back out', () => {
       expect(again.entries).toEqual(parsed.entries)
       expect(again.rows).toEqual(parsed.rows)
     }
+  })
+
+  it('exports any other language with only its own columns', () => {
+    const tigrinya = renamed({
+      'Amharic (Fidel)': 'Tigrinya (Fidel)',
+      'Amharic romanization': 'Tigrinya romanization',
+      'Amharic word to blank': 'Tigrinya word to blank',
+      'Other accepted Amharic': 'Other accepted Tigrinya',
+      'Claude confidence: Amharic': 'Claude confidence: Tigrinya',
+      'Status: Amharic': 'Status: Tigrinya',
+      'Grammar: Amharic': 'Grammar: Tigrinya',
+    })
+    const parsed = parseWorkbook(tigrinya, 'ti', 'Tigrinya')
+
+    const tabs = curriculumToSheets(stored(parsed, 'ti', 'Tigrinya'))
+    const again = parseWorkbook(tabs, 'ti', 'Tigrinya')
+
+    expect(tabs.find((t) => t.sheet === 'Words')!.data[0]).toEqual([
+      'Word ID', 'Lesson ID', 'Section', 'Skill', 'Lesson', 'English', 'Tigrinya', 'Tigrinya romanization',
+      'Notes', 'Claude confidence: Tigrinya', 'Status: Tigrinya', 'Audio: Tigrinya', 'Reviewer comments',
+    ])
+    expect(again.problems).toEqual([])
+    expect(again.entries).toEqual(parsed.entries)
+    expect(again.rows).toEqual(parsed.rows)
   })
 
   it('marks recorded rows and leaves the other language empty', () => {
