@@ -161,7 +161,7 @@ class TestRefusedForFree:
             ({"text": "a" * 501}, 422, "text"),
             ({"speed": 101}, 422, "speed"),
             ({"voice_id": "am-loza"}, 422, "voice_id"),
-            ({"language": "ti"}, 422, "language"),
+            ({"language": "sw"}, 422, "language"),
             ({"lesson_id": LESSON}, 422, "language"),
             ({"language": None, "lesson_id": "nope"}, 404, None),
         ],

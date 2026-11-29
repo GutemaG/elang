@@ -448,6 +448,7 @@ describe('the generated label (bolt 099)', () => {
     ['https://pub.example/om/lesson-1/gen-om-obse-0123456789ab.mp3', 'Obse'],
     ['https://pub.example/am/sounds/gen-am-yohanes-calm-abcdefabcdef.mp3', 'Yohanes'],
     ['/media/audio/am/curriculum/W001/gen-am-loza-0123456789ab.mp3?v=2', 'Loza'],
+    ['https://pub.example/ti/curriculum/W001/gen-ti-berhane-0123456789ab.mp3', 'Berhane'],
     ['https://pub.example/om/lesson-1/0123456789ab.mp3', null],
     ['https://example.com/gen-om-obse.mp3', null],
   ])('reads the voice from %s', (url, voice) => {

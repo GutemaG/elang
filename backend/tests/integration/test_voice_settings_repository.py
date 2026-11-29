@@ -74,7 +74,7 @@ async def test_saving_one_language_leaves_the_other_alone(db_session: AsyncSessi
     assert await repo.get("om") == default_voice_settings("om")
 
 
-async def test_list_all_is_amharic_then_afaan_oromo_in_one_query(
+async def test_list_all_is_amharic_afaan_oromo_then_tigrinya_in_one_query(
     db_session: AsyncSession,
 ) -> None:
     repo = SqlAlchemyVoiceSettingsRepository(db_session)
@@ -91,7 +91,7 @@ async def test_list_all_is_amharic_then_afaan_oromo_in_one_query(
     finally:
         event.remove(engine, "before_cursor_execute", count)
 
-    assert [s.language for s in listed] == ["am", "om"]
+    assert [s.language for s in listed] == ["am", "om", "ti"]
     assert listed[0] == default_voice_settings("am")
     assert (listed[1].male_voice_id, listed[1].speed) == ("om-leta", 45)
     assert len(statements) == 1

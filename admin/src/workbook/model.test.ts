@@ -158,7 +158,11 @@ describe('reading the A1 workbook', () => {
     expect(parsed.rows.filter((r) => r.kind === 'word')).toHaveLength(268)
     expect(parsed.rows.filter((r) => r.kind === 'sentence')).toHaveLength(66)
     expect(parsed.skipped).toBe(3)
-    expect(parsed.rows.find((r) => r.ref === 'W001')).toMatchObject({ english: 'hello', text: null, status: 'to_do' })
+    expect(parsed.rows.find((r) => r.ref === 'W001')).toMatchObject({ english: 'hello', text: 'ሰላም', romanization: 'selam', status: 'draft', confidence: 'high' })
+    expect(parsed.rows.find((r) => r.ref === 'S015')).toMatchObject({ blank: 'ክንደይ', accepted: ['ክንደይ ቆልዑ ኣለዉኺ?', 'ክንደይ ቆልዑ ኣለዉኹም?'] })
+    // Every row is drafted, and every sentence's word to blank is in it.
+    expect(parsed.rows.every((r) => r.text && r.status === 'draft')).toBe(true)
+    expect(parsed.rows.filter((r) => r.kind === 'sentence').every((r) => r.text!.includes(r.blank!))).toBe(true)
   })
 
   it('names the columns it needs after the language', () => {

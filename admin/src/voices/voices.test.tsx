@@ -98,9 +98,9 @@ function acceptSaves() {
 describe('the voices page', () => {
   it('is in the menu and shows each language with its default voices', async () => {
     renderApp('/')
-    await userEvent.click(await screen.findByRole('link', { name: 'Voices' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Addis AI voices' }))
 
-    expect(await screen.findByRole('heading', { name: 'Voices' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Addis AI voices' })).toBeInTheDocument()
     const om = await card('Afaan Oromo · om')
     await waitFor(() => expect(om.getByLabelText('Male voice')).toHaveValue('om-diriba'))
     expect(om.getByLabelText('Female voice')).toHaveValue('om-obse')

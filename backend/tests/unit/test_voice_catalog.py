@@ -121,7 +121,7 @@ async def test_options_refuse_a_language_without_voices() -> None:
     source = FakeSource()
 
     with pytest.raises(InvalidContentError) as caught:
-        await list_voice_options(source, VoiceCatalog(), "ti")
+        await list_voice_options(source, VoiceCatalog(), "sw")
 
     assert caught.value.field == "language"
     assert source.calls == []

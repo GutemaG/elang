@@ -163,7 +163,7 @@ class TestKeys:
             "am/lesson-1/a41f0c2b7d19.m4a/",
             "AM/lesson-1/a41f0c2b7d19.m4a",
             "am/lesson 1/a41f0c2b7d19.m4a",
-            "om/lesson-1/gen-ti-x-0123456789ab.mp3",
+            "om/lesson-1/gen-sw-x-0123456789ab.mp3",
             "om/lesson-1/gen-om-0123456789ab.mp3",
             "om/lesson-1/gen-om-../0123456789ab.mp3",
             "om/lesson-1/xgen-om-obse-0123456789ab.mp3",

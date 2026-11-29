@@ -15,9 +15,11 @@ from datetime import datetime
 
 from app.domain.lesson.exceptions import InvalidContentError
 
-# The learning languages Addis AI has voices for, in the order the admin
-# shows them.
-SUPPORTED_VOICE_LANGUAGES = ("am", "om")
+# The learning languages we generate voices for with Addis AI, in the order
+# the admin shows them. Addis Voices 2 also speaks Swahili (sw), Hausa (ha),
+# Sidama (sid) and Wolaytta (wal): adding one is this list, a default pair
+# below and a sample sentence on the admin's Voices page.
+SUPPORTED_VOICE_LANGUAGES = ("am", "om", "ti")
 
 SPEED_MIN = 0
 SPEED_MAX = 100
@@ -27,6 +29,8 @@ DEFAULT_SPEED = 50
 DEFAULT_VOICES: dict[str, tuple[str, str]] = {
     "am": ("am-yohanes-calm", "am-loza"),
     "om": ("om-diriba", "om-obse"),
+    # Berhane is Addis's own Tigrinya default; Senait its first female voice.
+    "ti": ("ti-berhane", "ti-senait"),
 }
 
 
@@ -45,7 +49,8 @@ class VoiceSettings:
 
 # A kept take's tag, `gen-{voice id}` (bolt 099): put at the front of its
 # stored name so the admin can show who spoke it, with no column for it.
-GENERATED_SOURCE = re.compile(r"gen-(am|om)-[a-z0-9-]{1,40}")
+VOICE_LANGUAGE_PATTERN = "|".join(SUPPORTED_VOICE_LANGUAGES)
+GENERATED_SOURCE = re.compile(rf"gen-(?:{VOICE_LANGUAGE_PATTERN})-[a-z0-9-]{{1,40}}")
 
 
 def key_prefix(source: str | None) -> str:

@@ -38,6 +38,7 @@ from app.domain.lesson.exceptions import (
     InvalidUploadLinkError,
     UploadLinkExpiredError,
 )
+from app.domain.voices import VOICE_LANGUAGE_PATTERN
 from app.infrastructure.external.r2_storage import PresignedUpload, R2Storage
 from app.infrastructure.media import AUDIO_DIR, AUDIO_URL_PREFIX, IMAGES_DIR, IMAGES_URL_PREFIX
 
@@ -49,7 +50,9 @@ IMAGE_UPLOAD_ROUTE = "/api/v1/image-files"
 # a file two folders below AUDIO_DIR.
 # A generated take's name starts with its tag (intent 027).
 KEY_PATTERN = re.compile(
-    r"[a-z]{2,3}/[A-Za-z0-9_-]{1,64}/(?:gen-(?:am|om)-[a-z0-9-]{1,40}-)?[0-9a-f]{12}\.(?:m4a|mp3|webm|ogg)"
+    r"[a-z]{2,3}/[A-Za-z0-9_-]{1,64}/"
+    rf"(?:gen-(?:{VOICE_LANGUAGE_PATTERN})-[a-z0-9-]{{1,40}}-)?"
+    r"[0-9a-f]{12}\.(?:m4a|mp3|webm|ogg)"
 )
 # The same layout for pictures, with the two extensions
 # `presign_image_upload` builds.

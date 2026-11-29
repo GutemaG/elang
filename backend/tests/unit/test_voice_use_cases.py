@@ -76,6 +76,7 @@ async def test_listing_names_each_language_and_falls_back_to_its_code() -> None:
     assert [(v.settings.language, v.language_name) for v in result.languages] == [
         ("am", "Amharic"),
         ("om", "om"),
+        ("ti", "ti"),
     ]
 
 
@@ -83,7 +84,7 @@ async def test_the_language_is_checked_before_the_speed() -> None:
     store = MemoryStore()
 
     with pytest.raises(ContentNotFoundError):
-        await _update(store, "ti", speed=500)
+        await _update(store, "sw", speed=500)
 
 
 async def test_the_speed_is_checked_before_the_voices() -> None:

@@ -36,7 +36,7 @@ export const AREAS: Record<string, { label: string; icon: string }> = {
   vocabulary: { label: 'Vocabulary', icon: 'translate' },
   workbook: { label: 'Workbook', icon: 'table_view' },
   sounds: { label: 'Sounds', icon: 'graphic_eq' },
-  voices: { label: 'Voices', icon: 'record_voice_over' },
+  voices: { label: 'Addis AI voices', icon: 'record_voice_over' },
   audio_library: { label: 'Audio library', icon: 'library_music' },
   languages: { label: 'Languages', icon: 'language' },
   team: { label: 'Team', icon: 'group_add' },

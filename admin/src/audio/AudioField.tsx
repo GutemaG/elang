@@ -130,7 +130,7 @@ export function AudioField({ lessonId, upload, title = 'Audio', hint, url, saved
  * the voice id's first word after the language, e.g. "Obse", "Yohanes". */
 export function generatedVoiceOf(url: string): string | null {
   const path = url.split(/[?#]/)[0] ?? ''
-  const match = /\/gen-(?:am|om)-([a-z0-9]+)(?:-[a-z0-9-]*)?-[0-9a-f]{12}\.\w+$/.exec(path)
+  const match = /\/gen-[a-z]{2,3}-([a-z0-9]+)(?:-[a-z0-9-]*)?-[0-9a-f]{12}\.\w+$/.exec(path)
   const word = match?.[1]
   return word ? word[0]!.toUpperCase() + word.slice(1) : null
 }

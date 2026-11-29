@@ -76,7 +76,7 @@ describe('the navigation', () => {
     await screen.findByRole('heading', { name: 'Courses' })
     const groups = nav().getAllByText(/^(Workspace|Learners|Configuration|App)$/, { selector: 'p' }).map((g) => g.textContent)
     expect(groups).toEqual(['Workspace', 'Learners', 'Configuration'])
-    for (const name of ['Team', 'Languages', 'Voices', 'App updates']) {
+    for (const name of ['Team', 'Languages', 'Addis AI voices', 'App updates']) {
       expect(nav().getByRole('link', { name })).toBeInTheDocument()
     }
   })
@@ -87,7 +87,7 @@ describe('the navigation', () => {
 
     await screen.findByRole('heading', { name: 'Courses' })
     expect(nav().getByText('Workspace')).toBeInTheDocument()
-    for (const name of ['Team', 'Languages', 'Voices', 'App updates', 'Dashboard', 'Learners', 'Feedback']) {
+    for (const name of ['Team', 'Languages', 'Addis AI voices', 'App updates', 'Dashboard', 'Learners', 'Feedback']) {
       expect(nav().queryByRole('link', { name })).not.toBeInTheDocument()
     }
   })

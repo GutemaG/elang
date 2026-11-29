@@ -73,8 +73,8 @@ export function VoicesPage() {
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <PageHeader
         eyebrow="Workspace"
-        title="Voices"
-        description="The generated voices for each language, and how fast they speak."
+        title="Addis AI voices"
+        description="The Addis AI voices that speak each language’s generated clips, and how fast they speak."
       />
 
       {error && (

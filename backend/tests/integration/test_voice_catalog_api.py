@@ -125,7 +125,7 @@ class TestVoices:
         assert addis.calls == ["om"]
 
     def test_a_language_without_voices(self, client: TestClient, h: dict[str, str]) -> None:
-        response = client.get(f"{V}/voices", params={"language": "ti"}, headers=h)
+        response = client.get(f"{V}/voices", params={"language": "sw"}, headers=h)
 
         assert response.status_code == 422
         assert response.json()["details"]["field"] == "language"

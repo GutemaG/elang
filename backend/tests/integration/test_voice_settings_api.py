@@ -29,7 +29,11 @@ def client(
         conn.executemany(
             "INSERT INTO languages (code, name, native_name, created_at) "
             "VALUES (?, ?, ?, '2026-10-12')",
-            [("am", "Amharic", "አማርኛ"), ("om", "Afaan Oromo", "Afaan Oromoo")],
+            [
+                ("am", "Amharic", "አማርኛ"),
+                ("om", "Afaan Oromo", "Afaan Oromoo"),
+                ("ti", "Tigrinya", "ትግርኛ"),
+            ],
         )
     monkeypatch.setattr(dependencies, "get_settings", lambda: Settings(admin_emails=ADMIN))
     # Not the developer's backend/.env: no Addis key unless a test sets one.
@@ -72,6 +76,15 @@ class TestReading:
                     "language_name": "Afaan Oromo",
                     "male_voice_id": "om-diriba",
                     "female_voice_id": "om-obse",
+                    "speed": 50,
+                    "updated_by": None,
+                    "updated_at": None,
+                },
+                {
+                    "language": "ti",
+                    "language_name": "Tigrinya",
+                    "male_voice_id": "ti-berhane",
+                    "female_voice_id": "ti-senait",
                     "speed": 50,
                     "updated_by": None,
                     "updated_at": None,
@@ -163,10 +176,10 @@ class TestSaving:
 
 class TestRefusing:
     def test_a_language_without_voices(self, client: TestClient, h: dict[str, str]) -> None:
-        response = _put(client, h, "ti")
+        response = _put(client, h, "sw")
 
         assert response.status_code == 404
-        assert response.json()["details"] == {"entity": "voice_settings", "id": "ti"}
+        assert response.json()["details"] == {"entity": "voice_settings", "id": "sw"}
 
     @pytest.mark.parametrize("speed", [-1, 101])
     def test_a_speed_outside_0_to_100(

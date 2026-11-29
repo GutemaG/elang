@@ -5,7 +5,7 @@ import { Button } from '../ui/Button'
 import { cx } from '../ui/cx'
 import { Icon } from '../ui/Icon'
 import { FIELD_CLASS } from '../ui/Input'
-import { DEFAULT_SPEED, MAX_TEXT, generateClip, type GeneratedClip, type VoiceGender } from '../voices/api'
+import { DEFAULT_SPEED, MAX_TEXT, VOICE_LANGUAGES, generateClip, type GeneratedClip, type VoiceGender } from '../voices/api'
 import { SpeedField } from '../voices/SpeedField'
 import { useVoiceSetup } from '../voices/useVoiceSetup'
 import { useCleaning, useClipUpload, type ClipUploader } from './clipHooks'
@@ -20,7 +20,6 @@ export interface VoiceSource {
   text?: string
 }
 
-const VOICE_LANGUAGES = ['am', 'om']
 const GENDER_KEY = 'buna.admin.voiceGender'
 
 function storedGender(): VoiceGender {
@@ -50,7 +49,8 @@ const TAKE_TYPE = 'audio/mpeg'
 
 /** The stored name's tag for a take, so the clip later says who spoke it
  * (FR-21); none for a voice id the server wouldn't accept. */
-const sourceOf = (voiceId: string) => (/^(am|om)-[a-z0-9-]{1,40}$/.test(voiceId) ? `gen-${voiceId}` : undefined)
+const sourceOf = (voiceId: string) =>
+  VOICE_LANGUAGES.some((l) => voiceId.startsWith(`${l}-`)) && /^[a-z]{2,3}-[a-z0-9-]{1,40}$/.test(voiceId) ? `gen-${voiceId}` : undefined
 
 /** The fourth way to get a clip (FR-16 to FR-19): typed words said by the
  * language's Addis AI voice, trimmed in the clip editor like a recording,
@@ -186,7 +186,7 @@ export function GeneratePanel({
         id={`${ids}-speed`}
         value={currentSpeed}
         defaultValue={savedSpeed}
-        hint="This clip only. The language’s usual speed is set on the Voices page."
+        hint="This clip only. The language’s usual speed is set on the Addis AI voices page."
         onChange={setSpeed}
       />
 

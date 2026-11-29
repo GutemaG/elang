@@ -130,7 +130,7 @@ async def test_exactly_500_characters_is_allowed() -> None:
     [
         ({"lesson_id": "lesson-am"}, "language", "Give a language or a lesson, not both"),
         ({"language": None}, "language", "Give a language or a lesson"),
-        ({"language": "ti"}, "language", "Generated voices are not available for ti"),
+        ({"language": "sw"}, "language", "Generated voices are not available for sw"),
         ({"language": "en"}, "language", "Generated voices are not available for English"),
         ({"text": "   "}, "text", "Type the words to say"),
         (

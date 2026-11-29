@@ -68,7 +68,12 @@ export const MAX_TEXT = 500
 export const SAMPLE_TEXT: Record<string, string> = {
   am: 'ሰላም! ስሜ ሳራ ነው። እንኳን ደህና መጣህ።',
   om: 'Akkam! Maqaan koo Saaraa dha. Baga nagaan dhufte.',
+  ti: 'ሰላም! ስመይ ሳራ እዩ። እንቋዕ ብደሓን መጻእካ።',
 }
+
+/** The learning languages with Addis AI voices: the server's
+ * `SUPPORTED_VOICE_LANGUAGES`, in the same order. */
+export const VOICE_LANGUAGES = ['am', 'om', 'ti']
 
 export interface GenerateBody {
   text: string
